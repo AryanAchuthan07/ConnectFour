@@ -18,6 +18,11 @@ NODE_SHA_arm64=01443c1e1a29e531ccad5a46fefa6df490d2189c49f7955904aecdbb0fe86fdc
 
 MIN_JAVA=21
 
+# macOS: where Docker Desktop is installed, and how long to wait for it to be ready.
+DOCKER_APP="${DOCKER_APP:-/Applications/Docker.app}"
+DOCKER_WAIT_SECONDS="${DOCKER_WAIT_SECONDS:-600}"
+DOCKER_POLL_SECONDS="${DOCKER_POLL_SECONDS:-3}"
+
 usage() {
   cat <<'EOF'
 Usage: ./scripts/setup.sh [--dev] [--dry-run]
@@ -30,6 +35,7 @@ Buildx), kind, kubectl and make.
   --help     Show this message.
 
 Supports macOS (needs Homebrew) and Ubuntu, including Ubuntu on WSL2.
+On macOS, it opens Docker Desktop if needed and waits until it's ready.
 EOF
 }
 
@@ -87,6 +93,60 @@ node_ok() {
 
 # ---------- macOS ----------
 
+# Prints where Docker Desktop is, and fails if it isn't installed.
+docker_app() {
+  local app
+  for app in "$DOCKER_APP" "$HOME/Applications/Docker.app"; do
+    if [ -d "$app" ]; then printf '%s\n' "$app"; return 0; fi
+  done
+  return 1
+}
+
+docker_ready() {
+  have docker && docker info >/dev/null 2>&1 &&
+    docker compose version >/dev/null 2>&1 && docker buildx version >/dev/null 2>&1
+}
+
+# True if Docker isn't running and opening Docker Desktop is the way to start it.
+should_open_docker() {
+  local docker_error
+  docker_app >/dev/null || return 1
+  have docker || return 0
+  docker_error="$(docker info 2>&1 >/dev/null)" && return 1
+  case "$docker_error" in *"permission denied"*) return 1 ;; esac
+  # Leave other setups, such as Colima or a remote engine, for their owner to start.
+  [ -z "${DOCKER_HOST:-}" ] || return 1
+  case "$(docker context show 2>/dev/null)" in default | desktop-linux) return 0 ;; *) return 1 ;; esac
+}
+
+# Opens Docker Desktop and waits for it, so that `make up` can run straight afterwards.
+start_docker_desktop() {
+  local deadline next_note retry
+  retry="Then run: ./scripts/setup.sh && make up. If Docker can't start because installing Rosetta failed, choose Disable Rosetta; this project doesn't need it."
+  say "Starting Docker Desktop"
+  if ! open -a "$(docker_app)"; then
+    todo "Docker Desktop couldn't be opened. Open it yourself and wait until it says it's running. $retry"
+    return 0
+  fi
+  printf '    %s\n' \
+    "If this is the first time, accept Docker's terms in its window (check that its license covers your use)." \
+    "If it can't start because installing Rosetta failed, choose Disable Rosetta." \
+    "Waiting for Docker to be ready. This script then carries on by itself."
+  deadline=$((SECONDS + DOCKER_WAIT_SECONDS))
+  next_note=$((SECONDS + 30))
+  until docker_ready; do
+    if [ "$SECONDS" -ge "$deadline" ]; then
+      todo "Docker wasn't ready in time. Finish any steps in Docker's window and wait until it says it's running. $retry"
+      return 0
+    fi
+    if [ "$SECONDS" -ge "$next_note" ]; then
+      printf '    still waiting for Docker. Check its window for a step to finish.\n'
+      next_note=$((SECONDS + 30))
+    fi
+    sleep "$DOCKER_POLL_SECONDS"
+  done
+}
+
 setup_macos() {
   [ "$(id -u)" -ne 0 ] || die "Don't run this with sudo on macOS. Homebrew asks for a password when it needs one."
   have brew || die "Homebrew is required. Install it from https://brew.sh, then run this script again."
@@ -94,10 +154,16 @@ setup_macos() {
   say "Docker"
   if have docker; then
     skip "docker"
+  elif docker_app >/dev/null; then
+    # The docker command appears once Docker Desktop has been opened.
+    skip "Docker Desktop"
   else
     # Docker Desktop includes Compose and Buildx.
     run brew install --cask docker-desktop
-    todo "Open Docker Desktop (open -a Docker), accept its terms and wait until it says it's running. Check that its license covers your use. If it can't start because installing Rosetta failed, choose Disable Rosetta; this project doesn't need it."
+    # Homebrew can report success without installing, if it still lists a partly removed copy.
+    if [ "$DRY_RUN" -eq 0 ] && ! docker_app >/dev/null && ! have docker; then
+      die "Docker Desktop still isn't installed. Homebrew may think a partly removed copy is installed. Try 'brew reinstall --cask docker-desktop', then run this script again."
+    fi
   fi
 
   say "kind"
@@ -274,13 +340,25 @@ if [ "$DEV" -eq 1 ]; then
 fi
 
 if [ "$DRY_RUN" -eq 1 ]; then
+  if [ "$(uname -s)" = Darwin ] && { ! have docker || should_open_docker; }; then
+    printf '    would open Docker Desktop and wait until it is ready\n'
+    todo "If Docker Desktop is new, accept its terms when it opens. Check that its license covers your use. If it can't start because installing Rosetta failed, choose Disable Rosetta; this project doesn't need it."
+  fi
   say "Dry run: nothing was changed."
   [ -z "$TODO" ] || printf 'Steps you would still need to do:\n%s' "$TODO"
   exit 0
 fi
 
+opened_docker=0
+if [ "$(uname -s)" = Darwin ] && should_open_docker; then
+  opened_docker=1
+  start_docker_desktop
+fi
+
 say "Checking Docker"
-if have docker; then
+if [ "$opened_docker" -eq 1 ] && ! docker_ready; then
+  : # start_docker_desktop has already said what to do.
+elif have docker; then
   if docker_error="$(docker info 2>&1 >/dev/null)"; then
     printf '    Docker is running\n'
     docker compose version >/dev/null 2>&1 || todo "'docker compose' doesn't work yet. Install the Compose plugin or add its folder to Docker's config."

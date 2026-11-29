@@ -229,10 +229,12 @@ Game rules live in a pure `game` package with no HTTP or database code, so they 
 
 **Prerequisites** (listed in the README): Docker with Docker Compose and Buildx, kind, kubectl and `make`. These are all that's needed to run and test the project. The dev loop also needs a JDK (21 or newer) and Node (22.22.2+ within version 22, 24.15+ within version 24, or 26 or newer, as the test tools require) on the host. On Windows, run the commands inside WSL2.
 
-**Setup script:** `./scripts/setup.sh` installs the tools needed to run and test, and `--dev` adds a JDK, Node and the frontend libraries. `--dry-run` shows what it would install. It skips tools that are already there and checks that Docker is running.
+**Setup script:** `./scripts/setup.sh` installs the tools needed to run and test, and `--dev` adds a JDK, Node and the frontend libraries. `--dry-run` shows what it would install. It skips tools that are already there and checks that Docker is running. On a Mac with Homebrew, the README's single line (clone, setup, then `make up`) should start the game without further commands.
 
 - It supports macOS, which needs Homebrew first, and Ubuntu, including Ubuntu on WSL2. On other systems it stops with instructions, and users install the tools themselves.
-- Some first-time steps stay manual, and the script prints them: opening Docker Desktop and accepting its terms, enabling Docker's WSL integration on Windows, and giving a Linux user access to Docker. It doesn't grant that access itself, because it's equivalent to root access.
+- On macOS, if Docker Desktop is installed but not running, the script opens it and waits up to 10 minutes for Docker, Compose and Buildx, then carries on. It leaves other Docker setups, such as Colima, for the user to start. If it times out, it exits with an error, so `make up` doesn't run.
+- On macOS, if the Docker app is still missing after the install step, the script stops and suggests a repair. It never removes anything.
+- Some first-time steps stay manual, and the script prints them: accepting Docker's terms, enabling Docker's WSL integration on Windows, and giving a Linux user access to Docker. It doesn't accept the terms or grant that access itself. The access is equivalent to root access.
 - If Docker Desktop on macOS can't start because installing Rosetta failed, choose **Disable Rosetta**. This project doesn't need it. The script and the README say so.
 - On Ubuntu, kind, kubectl and Node are downloaded at fixed versions and checked against checksums in the script.
 - Project libraries aren't listed in the script. Maven reads `pom.xml`, and npm reads `package-lock.json`.

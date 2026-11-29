@@ -10,24 +10,30 @@ A two-player Connect 4 that runs on local Kubernetes. Players share a screen. Th
 
 ## Quick start
 
-On macOS (with [Homebrew](https://brew.sh) installed) or Ubuntu:
+**First:**
+
+- **macOS:** install [Homebrew](https://brew.sh), including any "Next steps" its installer prints.
+- **Ubuntu:** install Git with `sudo apt-get update && sudo apt-get install -y git`.
+- **Windows:** use Ubuntu on WSL2, with Git, and Docker Desktop installed with WSL integration enabled for that distribution. This route hasn't been tested.
+
+**Then paste this one line.** It downloads the project, installs any missing tools and starts the game:
 
 ```bash
-git clone https://github.com/AryanAchuthan07/ConnectFour.git
-cd ConnectFour
-./scripts/setup.sh   # installs any missing tools
-make up              # builds the app and starts it
+git clone https://github.com/AryanAchuthan07/ConnectFour.git && cd ConnectFour && ./scripts/setup.sh && make up
 ```
 
-Then open **<http://localhost:8080>**. The first `make up` downloads images and dependencies, so it takes a few minutes.
+When it finishes, open **<http://localhost:8080>**. The first run downloads a lot, so it takes a while.
 
-**The setup script may ask you to finish a step**, then run it again:
+- **macOS:** enter your password if asked. The script opens Docker Desktop if it isn't running and waits up to 10 minutes. If Docker asks, accept its terms in its window, after checking that its license covers your use. The game then starts by itself.
+- **Ubuntu:** if the script stops to ask for Docker access, run the command it prints and log in again. That access is equivalent to root.
 
-- **macOS:** open Docker Desktop and accept its terms. Check that its license covers your use.
-- **Ubuntu:** give your user access to Docker with the command the script prints, then log in again. That access is equivalent to root.
-- **Windows:** use Ubuntu on WSL2, with Docker Desktop installed and WSL integration enabled for that distribution. This route hasn't been tested.
+**If it stops after downloading the project,** follow the message, then run this from the `ConnectFour` folder:
 
-`./scripts/setup.sh --dry-run` shows what would be installed without changing anything.
+```bash
+./scripts/setup.sh && make up
+```
+
+From that folder, `./scripts/setup.sh --dry-run` shows what would be installed without changing anything.
 
 **Prerequisites,** if you'd rather install them yourself: Docker with Compose and Buildx, kind, kubectl and `make`. No Java or Node is needed to run or test the project.
 
@@ -108,6 +114,7 @@ docs/       PRD.md, DECISIONS.md, TRANSCRIPT.md
 | --- | --- |
 | `make up` fails because port 8080 is in use | Stop whatever is using it. `lsof -nP -iTCP:8080 -sTCP:LISTEN` shows what that is |
 | `docker` commands can't connect | Start Docker. On macOS: `open -a Docker` |
+| Setup says Docker Desktop still isn't installed | Homebrew may think a partly removed copy is installed. Try `brew reinstall --cask docker-desktop`, then run setup again |
 | "Permission denied" from Docker on Ubuntu | Complete the Docker access step above and log in again |
 | Docker Desktop can't start because installing Rosetta failed | Choose **Disable Rosetta**. This project doesn't need it |
 | A phone can't open the app | Check that both devices are on the same network and the address starts with `http://`. Turn off VPNs. Check the computer's firewall. Guest, school and public networks often block devices from reaching each other |
