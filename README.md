@@ -131,10 +131,11 @@ docs/       PRD.md, DECISIONS.md, TRANSCRIPT.md
 | --- | --- |
 | **macOS on Apple silicon, Docker Desktop** | `make up`, `make test` and browser checks in headless Chrome. Also played on an iPhone over the local network |
 | **macOS on Apple silicon, Colima** | `make up` and `make test` worked on an early version, but **a phone couldn't connect**. Switching to Docker Desktop fixed that. The exact cause wasn't found |
-| **Ubuntu 24.04 on ARM, virtual machine** | `setup.sh --dev`, `make test` and `make up`, on an early version without the game |
+| **macOS on Apple silicon, with Docker, kind and kubectl removed** | The single line in Quick start finished without extra commands. Homebrew and Apple's Command Line Tools were already installed |
+| **Ubuntu 24.04 on ARM, clean virtual machine** | `setup.sh`, `make up` and `make test`, plus a full game from a browser on the Mac. Git was already installed. This ran before setup changed to open Docker Desktop on macOS |
 | **Ubuntu 22.04 and 24.04 on ARM, and 24.04 on emulated Intel/AMD, in containers** | The setup script installs the tools, and the frontend tests pass. Docker doesn't run inside these containers, so the app wasn't started. On Docker Desktop's emulator (Rosetta off), `docker compose` and `docker buildx` crashed in the Intel/AMD container. On Colima's emulator they worked |
 
-**Not tested:** Windows with WSL2, physical Intel or AMD computers, setup on a Mac that's actually missing the tools, and Android phones.
+**Not tested:** Windows with WSL2, physical Intel or AMD computers, a brand-new Mac without Homebrew or Apple's Command Line Tools, and Android phones.
 
 ## More
 

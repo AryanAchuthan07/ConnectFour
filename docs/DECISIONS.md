@@ -30,6 +30,7 @@ The aim was a small game that looks and feels finished, with a clean, tested cod
 
 | Decision | Why | Trade-off |
 | --- | --- | --- |
+| On macOS, setup opens Docker Desktop and waits for it | One line can then install the tools and start the game | Accepting Docker's terms stays manual, and setup stops if Docker isn't ready within 10 minutes |
 | kind with plain manifests | One command gives a local Kubernetes setup, with nothing else to learn such as Helm | Needs Docker, and isn't a production setup |
 | `make up` always recreates the cluster | It matches a first run on a new computer | **It erases saved games.** Day-to-day work uses the development database |
 | In development, only Postgres runs in Docker | Faster feedback with Java and Vite on the host | Developers need a JDK and Node, and nginx differences show up only in `make up` |
@@ -45,6 +46,7 @@ The aim was a small game that looks and feels finished, with a clean, tested cod
 - **Tests came before each part of the code from the game rules onward.** When a new test passed before its code was written, the related behaviour was usually broken on purpose to confirm the test could fail.
 - **Database and API tests use a real Postgres,** with no mocked store and no Testcontainers. The simultaneous-move test holds the row lock until both requests are waiting, so they really do overlap.
 - **Frontend tests fake only the network.** The simulated browser can't check layout, animation or real popup behaviour, so temporary scripts checked those in headless Chrome. **Those scripts aren't in the repo,** so these checks can't be rerun from it.
+- **The setup script's Docker steps were tested with fake commands,** then by running the README's single line on a Mac with Docker, kind and kubectl removed. The fake-command tests aren't in the repo either.
 
 ## Changes from the original plan
 
@@ -61,7 +63,7 @@ The aim was a small game that looks and feels finished, with a clean, tested cod
 - A minimax computer opponent with difficulty levels.
 - End-to-end tests with Playwright, replacing the temporary browser scripts.
 - Run those and `make test` automatically on every push.
-- Test on Windows with WSL2, on Intel hardware and on a Mac without the tools.
+- Test on Windows with WSL2, on Intel hardware and on a brand-new Mac.
 - For real deployment: HTTPS, access control, real secrets, separate migrations, and a database and frontend that aren't single copies.
 
 ## Known limitations
