@@ -15,6 +15,9 @@ A two-player Connect 4 that runs on local Kubernetes. Players share a screen. Th
 - **macOS:** install [Homebrew](https://brew.sh), including any "Next steps" its installer prints.
 - **Ubuntu:** install Git with `sudo apt-get update && sudo apt-get install -y git`.
 - **Windows:** use Ubuntu on WSL2, with Git, and Docker Desktop installed with WSL integration enabled for that distribution. This route hasn't been tested.
+- **All systems:** you need an internet connection.
+- **Administrator access:** installing tools may need your Mac password, or `sudo` access on Ubuntu.
+- **If setup opens Apple's Command Line Tools installer:** finish installing, then run the retry command below.
 
 **Then paste this one line.** It downloads the project, installs any missing tools and starts the game:
 
